@@ -68,7 +68,9 @@ Discuz（MT 论坛克米模板）的 Flutter 客户端。Discuz 无官方 API：
 - **`lib/ohos/**` 是下游专属目录**：鸿蒙特有的 Dart 逻辑（通道桥、自定义入口、鸿蒙专属页面）
   全部写这里。上游永不存在该目录 → 合并零冲突，上游 `lib/` 大重构也不影响它
 - **`packages/**` 是下游专属目录**：需要「随 App 自动注册的 Dart 插件」（`dartPluginClass`）时放这里；
-  插件包必须自包含，**不能反向依赖 app**（会形成 pub 循环依赖）
+  插件包必须自包含，**不能反向依赖 app**（会形成 pub 循环依赖）。通用能力（可给别人复用）放
+  同级独立仓库并通过 `pubspec.yaml` 的 git 源/`dependency_overrides` 接入（现有
+  `file_picker_harmonyos`、`flutter_qjs_next_ohos`）
 - `lib/` 其余文件一律取上游，不在上游文件里散写鸿蒙逻辑（合并前
   `git diff <upstream>/main -- lib ':!lib/ohos'` 必须为空）
 - 鸿蒙特有能力优先只写 `ohos/`；确需 Dart 时写 `lib/ohos/`，需要自动注册的 Dart 插件写 `packages/`。
