@@ -3,10 +3,22 @@ part of 'editor_page.dart';
 /// 变更跟踪与自动保存 — 内容监听、脏状态计算、预览防抖与快照落盘。
 extension on _EditorPageState {
   void _onContentChanged() {
-    _setState(() {});
-    _updateHasChanges();
-    _updateEmojiWarning();
-    _resetAutoSaveTimer();
+    // TextEditingController 在**选区变化**时也会 notifyListeners —— 拖拽选择手柄
+    // 时这里每帧都会被调到。若无条件 `_setState`，TextField 每帧都会拿到新的
+    // `contextMenuBuilder` 闭包，`EditableText.didUpdateWidget` 据此把选区 overlay
+    // dispose 再重建，手柄拖拽的手势随即被打断（安卓上表现为拖不动 / 抖动）。
+    // 因此只有文本真的变了才重建；选区变化只刷新预览高亮（防抖）。
+    final title = _session.titleCtl.text;
+    final content = _session.contentCtl.text;
+    final textChanged = content != _lastSeenText || title != _lastSeenTitle;
+    if (textChanged) {
+      _lastSeenTitle = title;
+      _setState(() {});
+      _updateHasChanges();
+      _updateEmojiWarning();
+      _resetAutoSaveTimer();
+    }
+    // 选区变化也要让预览高亮跟上（拖选时手柄位置由框架自己管）
     _schedulePreviewUpdate();
   }
 
@@ -121,6 +133,57 @@ extension on _EditorPageState {
     if (mounted) showToast('已手动保存');
   }
 
-  EditorSnapshot _buildSnapshot({required bool isManual}) =>
-      _session.buildSnapshot(isManual: isManual);
+  EditorSnapshot _buildSnapshot({required bool isManual}) => EditorSnapshot(
+    id: DateTime.now().millisecondsSinceEpoch.toString(),
+    sessionKey: _session.sessionKey,
+    label: _pageTitle,
+    createdAt: DateTime.now(),
+    isManual: isManual,
+    data: _captureDraftData(),
+  );
+
+  /// 捕获完整编辑器实例状态（内存草稿与磁盘快照共用）。
+  EditorDraftData _captureDraftData() {
+    final auth = _authRef ?? context.read<AuthProvider>();
+    final selection = _session.contentCtl.selection;
+    return EditorDraftData(
+      session: _session.toState(
+        identityKey: _currentIdentityKey(),
+        siteHost: SiteStore.instance.host,
+        uid: auth.uid,
+        pageLoaded:
+            !_loadingPage && _pageError == null && _session.pageData.success,
+      ),
+      media: EditorMediaState(
+        images: List<Map<String, dynamic>>.from(_images.list),
+        ignoredAids: Set.of(_images.ignoredAids),
+        aidToSrc: Map.of(_images.aidToSrc),
+        attachments: List<Map<String, dynamic>>.from(_attachmentList),
+        aidToAttachment: {
+          for (final e in _aidToAttachment.entries)
+            e.key: Map<String, String>.from(e.value),
+        },
+      ),
+      ui: EditorUiState(
+        scrollOffset: _editorScrollCtl.hasClients
+            ? _editorScrollCtl.offset
+            : 0,
+        showPreview: _showPreview,
+        showImagePanel: _showImagePanel,
+        dismissedHints: _dismissedHints.toList(),
+        hasEmojiWarning: _hasEmojiWarning,
+        selectionBase: selection.isValid ? selection.baseOffset : null,
+        selectionExtent: selection.isValid ? selection.extentOffset : null,
+      ),
+      baseline: EditorBaselineState(
+        initialTitle: _initialTitle,
+        initialContent: _initialContent,
+        initialPendingAids: _initialPendingAids.toList(),
+        lastSavedTitle: _lastSavedTitle,
+        lastSavedContent: _lastSavedContent,
+        lastSavedPendingAids: _lastSavedPendingAids.toList(),
+        hasUnsavedChanges: _hasUnsavedChanges,
+      ),
+    );
+  }
 }

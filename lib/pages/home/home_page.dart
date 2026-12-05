@@ -1,24 +1,25 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:mtbbs/core/app/tab_retap.dart';
+import 'package:mtbbs/core/app/nav/tab_retap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:mtbbs/core/utils/url_router.dart';
+import 'package:mtbbs/core/utils/url/url_router.dart';
 import 'package:mtbbs/core/utils/cache_utils.dart';
-import 'package:mtbbs/core/utils/screen_size_ext.dart';
-import 'package:mtbbs/core/app/site_store.dart';
+import 'package:mtbbs/core/utils/ui/screen_size_ext.dart';
+import 'package:mtbbs/core/app/site/site_store.dart';
 import 'package:mtbbs/auth/providers/auth_provider.dart';
 import 'package:mtbbs/models/managed_item.dart';
 import 'package:mtbbs/providers/settings_provider.dart';
 import 'package:mtbbs/widgets/common/ranklist_section.dart';
 import 'package:mtbbs/widgets/common/rss_section.dart';
-import 'package:mtbbs/pages/settings/shortcut_links_dialog.dart';
-import 'package:mtbbs/pages/settings/forum_management.dart';
-import 'package:mtbbs/pages/settings/site_management.dart';
+import 'package:mtbbs/pages/settings/site/shortcut_links_dialog.dart';
+import 'package:mtbbs/pages/settings/site/forum_management.dart';
+import 'package:mtbbs/pages/settings/site/site_management.dart';
 
 part 'home_page_widgets.dart';
+part 'home_sections.dart';
 
 /// 首页
 ///
@@ -106,50 +107,21 @@ class _HomePageState extends State<HomePage> {
     ManagedItem section,
   ) {
     final expanded = SettingsProvider.homeSectionExpanded(section);
-    final child = switch (section.id) {
-      'shortcuts' => _ShortcutGrid(
-        links: settings.shortcutLinks.where((e) => e.visible).toList(),
-      ),
-      'forums' => const _ForumList(),
-      'rank' => RanklistSection(key: ValueKey('rank_$_refreshCounter')),
-      'rss' => RssSection(key: ValueKey('rss_$_refreshCounter')),
-      _ => const SizedBox.shrink(),
-    };
+    final args = _HomeSectionArgs(
+      context: context,
+      settings: settings,
+      refreshSeed: _refreshCounter,
+    );
 
     return _HomeSectionCard(
       title: section.name,
       expanded: expanded,
       onToggle: () => settings.setHomeSectionExpanded(section.id, !expanded),
-      trailing: _editButtonFor(context, settings, section.id),
-      child: child,
+      trailing: _homeSectionTrailing[section.id]?.call(args),
+      child:
+          _homeSectionBuilders[section.id]?.call(args) ??
+          const SizedBox.shrink(),
     );
-  }
-
-  /// 区块标题右侧的管理入口（快捷链接 / 版块才有）
-  Widget? _editButtonFor(
-    BuildContext context,
-    SettingsProvider settings,
-    String id,
-  ) {
-    return switch (id) {
-      'shortcuts' => _SectionEditButton(
-        tooltip: '管理快捷链接',
-        onPressed: () => ShortcutLinksDialog.show(context, settings),
-      ),
-      'forums' => _SectionEditButton(
-        tooltip: '管理版块',
-        onPressed: () => ForumManagement.showPicker(context, settings),
-      ),
-      // 排行区块的入口按钮：跳到独立的「用户排行」页
-      'rank' => IconButton(
-        icon: const Icon(Icons.emoji_events_outlined, size: 18),
-        tooltip: '用户排行榜',
-        padding: EdgeInsets.zero,
-        constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-        onPressed: () => context.push('/ranklist'),
-      ),
-      _ => null,
-    };
   }
 }
 

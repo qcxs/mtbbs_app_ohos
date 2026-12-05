@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:mtbbs/api/helpers.dart';
-import 'package:mtbbs/core/app/browse_mode.dart';
-import 'package:mtbbs/core/app/site_store.dart';
+import 'package:mtbbs/core/app/site/browse_mode.dart';
+import 'package:mtbbs/core/app/site/site_store.dart';
 import 'package:mtbbs/api/forum/search/http.dart' as http;
 import 'package:mtbbs/api/forum/search/parse.dart' as parse;
 
@@ -25,7 +25,11 @@ Future<Map<String, dynamic>> searchThreads(
     srchFilter: srchFilter,
     charset: charset,
   );
-  final data = parseWithLog(resp, parse.parseResponse);
+  final data = parseWithLog(
+    resp,
+    parse.parseResponse,
+    ruleTarget: 'forum.search',
+  );
   // 站点把搜索外包给 Bing（52pojie 的 search.php 会 302 到 bing.com/search），
   // 最终页面不是 Discuz DOM，解析必然 noMatch。把最终 URL 交给页面，
   // 由它自动改用内置浏览器打开。

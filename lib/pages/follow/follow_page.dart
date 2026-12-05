@@ -3,12 +3,13 @@ import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mtbbs/api/home/follow/export.dart' as follow_api;
 import 'package:mtbbs/api/home/space/export.dart' as space_api;
-import 'package:mtbbs/core/app/site_store.dart';
+import 'package:mtbbs/core/app/site/site_store.dart';
 import 'package:mtbbs/core/utils/logger.dart';
 import 'package:mtbbs/services/api_service.dart';
 import 'package:mtbbs/widgets/common/account_header.dart';
 import 'package:mtbbs/widgets/common/filter_search_field.dart';
 import 'package:mtbbs/widgets/common/page_actions.dart';
+import 'package:mtbbs/widgets/common/read_later_page_action.dart';
 import 'package:mtbbs/widgets/common/user_avatar.dart';
 import 'package:mtbbs/widgets/layout/page_error_widget.dart';
 import 'package:mtbbs/widgets/layout/pagination_bar.dart';
@@ -161,17 +162,40 @@ class _FollowPageState extends State<FollowPage> {
 
   @override
   Widget build(BuildContext context) {
+    final uid = widget.uid ?? '';
+    final routePath =
+        '/follow?type=${widget.type}${uid.isEmpty ? '' : '&uid=$uid'}';
+    final url =
+        '${SiteStore.instance.baseUrl}/home.php?mod=follow&do=${widget.type}'
+        '${uid.isEmpty ? '' : '&uid=$uid'}';
+    final accountName = _account?['nickname']?.toString() ?? '';
+    final pageTitle = accountName.isEmpty ? _title : '$accountName · $_title';
     return Scaffold(
       appBar: AppBar(
         title: Text(_title),
         actions: [
           PageActions(
-            url:
-                '${SiteStore.instance.baseUrl}/home.php?mod=follow&do=${widget.type}'
-                '${(widget.uid ?? '').isEmpty ? '' : '&uid=${widget.uid}'}',
+            url: url,
             onRefresh: _onRefresh,
             loading: _isLoading,
             copyLabel: '复制${widget.isFollowing ? '关注' : '粉丝'}链接',
+            extraItems: [
+              readLaterMenuItem(
+                inReadLater: isPageInReadLater(context, routePath),
+              ),
+            ],
+            onExtraSelected: (action) async {
+              if (action != 'read_later') return;
+              await togglePageReadLater(
+                context,
+                routePath: routePath,
+                title: pageTitle,
+                url: url,
+                subtitle: _title,
+                page: _page,
+              );
+              if (mounted) setState(() {});
+            },
           ),
         ],
       ),

@@ -8,6 +8,16 @@
 
 Discuz（MT 论坛克米模板）的 Flutter 客户端。Discuz 无官方 API：`lib/api/` 按三文件规范（http/parse/export）抓取并解析 HTML/XML 为结构化 JSON；帖子正文走 `BBCode → BBCode2Html → flutter_widget_from_html` 渲染，`[code]`/图片用**占位元素**注入组件。分层与管线见 `docs/01-概述与架构.md`。
 
+## 相关项目
+
+- **鸿蒙独立版**：[qcxs/mtbbs_app_ohos](https://github.com/qcxs/mtbbs_app_ohos)
+  - 只面向 Flutter-OH；`lib/` 的上游文件与本仓库保持一致
+  - 跨平台能力开关与降级见 `docs/23-可选能力与平台降级.md`
+  - **鸿蒙专属功能不要写进本仓库的 `lib/`**：Dart 实现放鸿蒙仓库的 `lib/ohos/`（该目录
+    上游永不存在，合并零冲突）；原生实现（通知、权限、窗口、系统 API）放 `ohos/`。
+    与本仓库共享的通用能力（如 MCP 通知的通道契约）才在 `lib/` 里做，
+    平台判定用 `Platform.operatingSystem == 'ohos'` 字符串。
+
 ## 了解项目
 
 用户说"了解项目"、或你首次接触本仓库时，按这三步读；**07 不能跳过**：
@@ -101,9 +111,11 @@ Discuz（MT 论坛克米模板）的 Flutter 客户端。Discuz 无官方 API：
 | 圈子（Discuz 群组，只读） | 19 |
 | 留言板（do=wall：发布/编辑/回复/删除） | 21 |
 | 人机验证 / 站点防护（挑战页、`acw_*` cookie、验证弹窗） | 20 + 07 #80 |
+| 网页改版解析失效 / 解析规则热替换 | 29 + 17 |
 | MCP 服务端（新增工具 / 能力开关 / 安全策略） | 17 + 09 |
 | 生成图片 / 分享图（截图保存、长图拼接、新页面接入、二维码、勾选项） | 22 + 07 #91 |
 | 帖子缓存 / 离线帖子（自动/离线 Tab、导入导出、损坏恢复、只读缓存页） | 24 + 25 + 07 |
+| 稍后再看（本地书签、无自动淘汰、阅读进度、跨站条目） | 28 |
 
 ### 经验与笔记
 | 任务类型 | 必读文档 |
@@ -115,4 +127,4 @@ Discuz（MT 论坛克米模板）的 Flutter 客户端。Discuz 无官方 API：
 
 - 静态检查：`flutter analyze lib`
 - 真实请求：`flutter test tool/api_probe_test.dart --dart-define=cmd=help` 查看全部探针命令（docs/10）
-- 渲染单测：`test/`（BBCode 渲染链路的三层 dump 方法，见 docs/07 #15、#17、#18）
+- 渲染单测：`fvm flutter test`（`test/` 按 `lib/` 分域镜像：`api/ app/ parser/ render/ editor/ widgets/ services/ mcp/ models/ utils/ diagnostics/`，分层约定见 docs/02）；BBCode 渲染链路的三层 dump 方法见 docs/07 #15、#17、#18

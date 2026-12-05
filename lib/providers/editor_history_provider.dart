@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
-import 'package:mtbbs/core/utils/database_helper.dart';
+import 'package:mtbbs/core/utils/db/database_helper.dart';
 
 import 'package:mtbbs/models/editor_snapshot.dart';
 
@@ -233,7 +233,7 @@ class EditorHistoryProvider extends ChangeNotifier {
     final list = _autoMap.putIfAbsent(snapshot.sessionKey, () => []);
     if (list.isNotEmpty) {
       final last = list.last;
-      if (last.title == snapshot.title && last.content == snapshot.content) {
+      if (last.signature == snapshot.signature) {
         return;
       }
     }

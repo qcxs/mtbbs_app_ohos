@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:mtbbs/core/app/app_page_gate.dart';
-import 'package:mtbbs/core/app/session_registry.dart';
-import 'package:mtbbs/core/app/site_scope.dart';
+import 'package:mtbbs/core/app/nav/app_page_gate.dart';
+import 'package:mtbbs/core/app/site/session_registry.dart';
+import 'package:mtbbs/core/app/site/site_scope.dart';
 import 'package:mtbbs/widgets/layout/global_shortcuts.dart';
 import 'package:mtbbs/widgets/layout/window_title_bar.dart';
 import 'package:mtbbs/widgets/layout/app_shell.dart';
@@ -17,18 +17,19 @@ import 'package:mtbbs/pages/group/group_category_page.dart';
 import 'package:mtbbs/pages/user/my_profile_page.dart';
 import 'package:mtbbs/pages/settings/settings_page.dart';
 import 'package:mtbbs/pages/settings/settings_search_page.dart';
-import 'package:mtbbs/pages/settings/user_settings_page.dart';
-import 'package:mtbbs/pages/settings/about_page.dart';
-import 'package:mtbbs/pages/settings/cache_settings_page.dart';
-import 'package:mtbbs/pages/settings/thread_cache_manage_page.dart';
-import 'package:mtbbs/pages/settings/editor_settings_page.dart';
-import 'package:mtbbs/pages/settings/history_format_page.dart';
+import 'package:mtbbs/pages/settings/site/user_settings_page.dart';
+import 'package:mtbbs/pages/settings/about/about_page.dart';
+import 'package:mtbbs/pages/settings/cache/cache_settings_page.dart';
+import 'package:mtbbs/pages/settings/cache/thread_cache_manage_page.dart';
+import 'package:mtbbs/pages/settings/editor/editor_settings_page.dart';
+import 'package:mtbbs/pages/settings/content/history_format_page.dart';
 import 'package:mtbbs/pages/settings/models/developer_settings.dart';
 import 'package:mtbbs/pages/settings/models/mcp_settings.dart';
 import 'package:mtbbs/pages/settings/settings_group_page.dart';
 import 'package:mtbbs/pages/tools/codec_page.dart';
 import 'package:mtbbs/pages/thread/thread_view_page.dart';
 import 'package:mtbbs/pages/editor/editor_page.dart';
+import 'package:mtbbs/pages/editor/editor_draft_registry.dart';
 import 'package:mtbbs/pages/editor/editor_history_page.dart';
 import 'package:mtbbs/pages/user/user_profile_page.dart';
 import 'package:mtbbs/pages/user/wall_page.dart';
@@ -250,12 +251,20 @@ GoRouter buildRouter({
                 'editReply' => EditorType.editReply,
                 _ => EditorType.post,
               };
+              final fid = state.uri.queryParameters['fid'] ?? '';
+              final tid = state.uri.queryParameters['tid'] ?? '';
+              final pid = state.uri.queryParameters['pid'] ?? '';
+              // 显式恢复（胶囊 / 快照页经 extra 传入）；同目标自动续写在
+              // EditorPage.initState 里查注册表，避免路由重建时重复取走。
               return NoTransitionPage(
                 child: EditorPage(
                   type: type,
-                  fid: state.uri.queryParameters['fid'] ?? '',
-                  tid: state.uri.queryParameters['tid'] ?? '',
-                  pid: state.uri.queryParameters['pid'] ?? '',
+                  fid: fid,
+                  tid: tid,
+                  pid: pid,
+                  restore: state.extra is EditorRestoreSource
+                      ? state.extra as EditorRestoreSource
+                      : null,
                 ),
               );
             },
@@ -405,8 +414,10 @@ GoRouter buildRouter({
             pageBuilder: (_, state) {
               final type = state.uri.queryParameters['type'];
               final uid = state.uri.queryParameters['uid'];
+              final page =
+                  int.tryParse(state.uri.queryParameters['page'] ?? '') ?? 1;
               return NoTransitionPage(
-                child: MyThreadPage(type: type, uid: uid),
+                child: MyThreadPage(type: type, uid: uid, initialPage: page),
               );
             },
           ),

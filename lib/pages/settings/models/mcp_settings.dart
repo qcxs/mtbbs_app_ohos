@@ -4,8 +4,8 @@ import 'package:mtbbs/core/utils/clipboard_helper.dart';
 import 'package:mtbbs/mcp/mcp.dart';
 import 'package:mtbbs/mcp/tools/mcp_tool_definition.dart';
 import 'package:mtbbs/mcp/tools/mcp_tool_registry.dart';
-import 'package:mtbbs/pages/settings/mcp_help_sheet.dart';
-import 'package:mtbbs/pages/settings/mcp_token_dialogs.dart';
+import 'package:mtbbs/pages/settings/mcp/mcp_help_sheet.dart';
+import 'package:mtbbs/pages/settings/mcp/mcp_token_dialogs.dart';
 import 'package:mtbbs/pages/settings/models/settings_model.dart';
 import 'package:mtbbs/pages/settings/widgets/dialogs.dart';
 import 'package:mtbbs/widgets/common/toast_utils.dart';
@@ -236,6 +236,7 @@ IconData _groupIcon(McpToolGroup group) => switch (group) {
   McpToolGroup.navigation => Icons.open_in_new,
   McpToolGroup.accountData => Icons.bookmark_border,
   McpToolGroup.localData => Icons.history,
+  McpToolGroup.parserLab => Icons.data_object_outlined,
 };
 
 /// 「能力开关」展开后显示的工具清单（名称 + 描述）

@@ -9,37 +9,41 @@ import 'package:mtbbs/services/api_service.dart';
 import 'package:mtbbs/services/thread_cache_service.dart';
 import 'package:mtbbs/auth/providers/auth_provider.dart';
 import 'package:mtbbs/core/settings/settings_repository.dart';
+import 'package:mtbbs/core/parser/rules/parser_rule_store.dart';
 import 'package:mtbbs/providers/settings_provider.dart';
 import 'package:mtbbs/providers/history_provider.dart';
+import 'package:mtbbs/providers/read_later_provider.dart';
 import 'package:mtbbs/providers/search_history_provider.dart';
 import 'package:mtbbs/providers/editor_history_provider.dart';
 import 'package:mtbbs/config/app_typography.dart';
 import 'package:mtbbs/config/nav_config.dart';
 import 'package:mtbbs/config/router.dart';
 import 'package:mtbbs/mcp/mcp_server_controller.dart';
-import 'package:mtbbs/core/app/app_link.dart';
-import 'package:mtbbs/core/app/app_capabilities.dart';
-import 'package:mtbbs/core/app/app_shortcuts.dart';
-import 'package:mtbbs/core/app/site_store.dart';
-import 'package:mtbbs/core/app/session_registry.dart';
-import 'package:mtbbs/core/app/site_session.dart';
-import 'package:mtbbs/core/app/site_cdn.dart';
-import 'package:mtbbs/core/app/js_challenge_solver.dart';
-import 'package:mtbbs/core/app/verification_gate.dart';
-import 'package:mtbbs/core/app/emoji_loader.dart';
-import 'package:mtbbs/core/app/event_bus.dart';
-import 'package:mtbbs/core/app/notice_badge.dart';
-import 'package:mtbbs/core/app/notice_nav_store.dart';
-import 'package:mtbbs/core/app/default_config.dart';
+import 'package:mtbbs/core/app/nav/app_link.dart';
+import 'package:mtbbs/core/app/runtime/app_capabilities.dart';
+import 'package:mtbbs/core/app/runtime/app_shortcuts.dart';
+import 'package:mtbbs/core/app/site/site_store.dart';
+import 'package:mtbbs/core/app/site/session_registry.dart';
+import 'package:mtbbs/core/app/site/site_session.dart';
+import 'package:mtbbs/core/app/site/site_cdn.dart';
+import 'package:mtbbs/core/app/guard/js_challenge_solver.dart';
+import 'package:mtbbs/core/app/guard/verification_gate.dart';
+import 'package:mtbbs/core/app/assets/emoji_loader.dart';
+import 'package:mtbbs/core/app/runtime/event_bus.dart';
+import 'package:mtbbs/core/app/notice/notice_badge.dart';
+import 'package:mtbbs/core/app/notice/notice_nav_store.dart';
+import 'package:mtbbs/core/app/runtime/default_config.dart';
 import 'package:mtbbs/api/forum/misc/export.dart' as forum_misc;
 import 'package:mtbbs/api/home/credit/export.dart' as credit_api;
 import 'package:mtbbs/models/post_preview.dart';
-import 'package:mtbbs/core/app/desktop_window.dart';
-import 'package:mtbbs/core/utils/app_fonts.dart';
+import 'package:mtbbs/core/app/runtime/desktop_window.dart';
+import 'package:mtbbs/core/utils/ui/app_fonts.dart';
 import 'package:mtbbs/core/utils/cache_utils.dart';
 import 'package:mtbbs/core/utils/logger.dart';
-import 'package:mtbbs/core/utils/max_screen_size.dart';
+import 'package:mtbbs/core/utils/ui/max_screen_size.dart';
 import 'package:mtbbs/mcp/mcp.dart';
+import 'package:mtbbs/pages/editor/editor_resume_capsule.dart';
+import 'package:mtbbs/pages/editor/editor_window_close_guard.dart';
 import 'package:mtbbs/widgets/common/toast_utils.dart';
 import 'package:mtbbs/widgets/dialog/mcp_quick_dialog.dart';
 import 'package:mtbbs/widgets/dialog/update_dialog.dart';
@@ -86,6 +90,8 @@ void main() async {
   // 桌面窗口初始化：最小尺寸 + 恢复上次窗口尺寸/位置/最大化状态
   // （依赖 settings.themeMode，故放在 settings 加载后）
   await initDesktopWindow(brightness: windowBrightnessFor(settings.themeMode));
+  // 窗口关闭守卫：按编辑器是否活跃（含后台草稿）拦截，而不是只看编辑器页
+  EditorWindowCloseGuard.init();
 
   // 把错峰间隔、缓存管理器、头像重定向有效期同步到全局服务
   settings.applyRuntimeConfig();
@@ -202,6 +208,13 @@ void main() async {
   final searchHistory = SearchHistoryProvider();
   await searchHistory.load();
 
+  final readLater = ReadLaterProvider();
+  await readLater.load();
+
+  // 解析规则要在任何网络解析前进入内存：`parseWithLog` 的命中判定是同步的。
+  // 加载失败只按「无规则」运行，不影响内置解析。
+  await ParserRuleStore.instance.load();
+
   final editorHistory = EditorHistoryProvider();
   // 同步编辑器配置到 EditorHistoryProvider
   editorHistory.minSnapshotWordCount = settings.minSnapshotWordCount;
@@ -234,6 +247,7 @@ void main() async {
     settings,
     history,
     searchHistory,
+    readLater,
     editorHistory,
     router,
   );
@@ -263,6 +277,7 @@ MyApp _buildApp(
   SettingsProvider settings,
   HistoryProvider history,
   SearchHistoryProvider searchHistory,
+  ReadLaterProvider readLater,
   EditorHistoryProvider editorHistory,
   GoRouter router,
 ) {
@@ -271,6 +286,7 @@ MyApp _buildApp(
     settings: settings,
     history: history,
     searchHistory: searchHistory,
+    readLater: readLater,
     editorHistory: editorHistory,
     router: router,
   );
@@ -338,6 +354,7 @@ class MyApp extends StatelessWidget {
   final SettingsProvider settings;
   final HistoryProvider history;
   final SearchHistoryProvider searchHistory;
+  final ReadLaterProvider readLater;
   final EditorHistoryProvider editorHistory;
   final GoRouter router;
 
@@ -347,6 +364,7 @@ class MyApp extends StatelessWidget {
     required this.settings,
     required this.history,
     required this.searchHistory,
+    required this.readLater,
     required this.editorHistory,
     required this.router,
   });
@@ -368,6 +386,7 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider.value(value: settings),
         ChangeNotifierProvider.value(value: history),
         ChangeNotifierProvider.value(value: searchHistory),
+        ChangeNotifierProvider.value(value: readLater),
         ChangeNotifierProvider.value(value: editorHistory),
       ],
       child: Builder(
@@ -435,7 +454,15 @@ class MyApp extends StatelessWidget {
                 settings: settings,
                 auth: auth,
                 child: _WindowBackgroundSync(
-                  child: child ?? const SizedBox.shrink(),
+                  // 编辑器可「最小化」到后台：胶囊挂在根 Navigator 之上，
+                  // 任意页面（含弹窗）都能看到并一键恢复。
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      child ?? const SizedBox.shrink(),
+                      EditorResumeCapsule(router: router),
+                    ],
+                  ),
                 ),
               ),
             ),

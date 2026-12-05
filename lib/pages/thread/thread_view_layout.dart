@@ -8,7 +8,7 @@ extension on _ThreadViewPageState {
 
   Widget _buildWideLayout() {
     final cs = Theme.of(context).colorScheme;
-    return Row(
+    final body = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
@@ -28,6 +28,17 @@ extension on _ThreadViewPageState {
         Expanded(flex: 2, child: _buildCommentColumn()),
       ],
     );
+    final issue = _parseIssue;
+    if (issue == null) return body;
+    return Column(
+      children: [
+        ParseHealthBanner(
+          issue: issue,
+          onDismiss: () => _setState(() => _parseIssue = null),
+        ),
+        Expanded(child: body),
+      ],
+    );
   }
 
   Widget _buildNarrowLayout() {
@@ -43,6 +54,13 @@ extension on _ThreadViewPageState {
         controller: _scrollController,
         slivers: [
           if (_isCacheMode) SliverToBoxAdapter(child: _buildCacheBanner()),
+          if (_parseIssue != null)
+            SliverToBoxAdapter(
+              child: ParseHealthBanner(
+                issue: _parseIssue!,
+                onDismiss: () => _setState(() => _parseIssue = null),
+              ),
+            ),
           if (_data!.title.isNotEmpty)
             SliverToBoxAdapter(child: _buildTitleSection()),
           if (_data!.mainPost != null) ...[
@@ -123,12 +141,17 @@ extension on _ThreadViewPageState {
       (s) => s.host == _session.host,
     );
     if (index < 0) return;
-    final orchestrator = AppOrchestrator(
-      settings: context.read<SettingsProvider>(),
-      auth: context.read<AuthProvider>(),
+    // 守卫可能把调用方页面一起 pop，provider 先取好
+    final settings = context.read<SettingsProvider>();
+    final auth = context.read<AuthProvider>();
+    final decision = await ensureIdentitySwitchAllowed(
+      context,
+      action: '切换站点',
     );
-    await orchestrator.switchSite(index);
-    if (!mounted) return;
+    if (decision == IdentitySwitchDecision.cancel) return;
+    final orchestrator = AppOrchestrator(settings: settings, auth: auth);
+    final ok = await orchestrator.switchSite(index, force: true);
+    if (!ok || !mounted) return;
     // 当前 location 仍带旧的 site= 参数（指向刚变成作用域会话的站点），
     // 换成不带 site= 的同一帖子，即用新当前站点 + 全局账号打开
     final page = _currentPage > 1 ? '?page=$_currentPage' : '';
