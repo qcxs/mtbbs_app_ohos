@@ -1,0 +1,11 @@
+{
+  "name": "gal_ohos",
+  "version": "1.0.0",
+  "description": "gal 的鸿蒙平台实现（保存图片/视频到相册）",
+  "main": "index.ets",
+  "author": "",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@ohos/flutter_ohos": "file:./har/flutter.har"
+  }
+}

@@ -59,11 +59,19 @@ dependencies:
   mtbbs_ohos_bridge:
     path: packages/mtbbs_ohos_bridge
 
-  # file_picker 13.x 没有 ohos 平台实现；OH 社区 fork 最新分支只到 10.x
-  # （且已改名为 file_picker_ohos，API 仍是旧版）。这里用一个 Dart 插件把
-  # 新 API 的 FilePickerPlatform 适配到旧 fork（见 packages/file_picker_ohos_bridge）。
-  file_picker_ohos_bridge:
-    path: packages/file_picker_ohos_bridge
+  # file_picker 13.x 没有 ohos 平台实现：用独立仓库的联邦实现
+  # （https://github.com/qcxs/file_picker_harmonyos，Dart `FilePickerPlatform` + ArkTS）。
+  # 本地开发不必先 push：`pubspec_overrides.yaml`（不入库）把它指到 ../file_picker_harmonyos，
+  # 流程见 docs/ohos/01 §2「依赖的开发与测试流程（本地优先）」。
+  file_picker_harmonyos:
+    git:
+      url: https://github.com/qcxs/file_picker_harmonyos.git
+      ref: v1.0.1
+
+  # gal 没有 ohos 实现：本仓库补一个纯原生插件（MethodChannel('gal')），
+  # 保存走系统「创建媒体资源」弹窗，无需运行时相册权限。
+  gal_ohos:
+    path: packages/gal_ohos
 
   # 状态管理
   provider: ^6.1.0
@@ -163,8 +171,8 @@ dev_dependencies:
 #   path_provider         2.1.6 -> 2.1.5（降 1 个小版本）
 #   url_launcher          6.3.3 -> 6.3.2（降 1 个小版本，OH 侧无 6.3.3 分支）
 #   flutter_inappwebview  6.1.5 -> 6.1.5（无变化）
-#   file_picker           13.3.2 无 OH 分支，改由 packages/file_picker_ohos_bridge
-#                         适配 10.3.8（见 dependencies 里的 bridge 说明）
+#   file_picker           13.3.2 无 OH 分支，由 packages/file_picker_ohos 自实现
+#                         （Dart 实现 FilePickerPlatform + ArkTS 选择器）
 #
 # 上游的 `flutter_inappwebview_windows` path 覆盖（third_party/…）不适用于本仓库：
 #   本仓库没有 Windows 平台工程，也不镜像 third_party/。
@@ -199,6 +207,14 @@ dependency_overrides:
     git:
       url: https://gitcode.com/CPF-Flutter/flutter_math_fork.git
       ref: br_v0.7.4_flutter3.35.7_ohos
+
+  # QuickJS 的鸿蒙实现：独立仓库 fork（只加了 ohos 原生构建与一处库加载分支，
+  # https://github.com/qcxs/flutter_qjs_next_ohos）。本地开发同样由
+  # pubspec_overrides.yaml 指到 ../flutter_qjs_next_ohos。
+  flutter_qjs_next:
+    git:
+      url: https://github.com/qcxs/flutter_qjs_next_ohos.git
+      ref: v1.5.2-ohos.1
 
   # Flutter 3.44 起 Material/Cupertino 被拆成独立的 material_ui / cupertino_ui 包，
   # go_router 18 与 cached_network_image 4 都依赖它们。这两个库内部对 TargetPlatform

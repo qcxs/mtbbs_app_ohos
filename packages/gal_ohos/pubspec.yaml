@@ -1,0 +1,19 @@
+name: gal_ohos
+description: "gal 的鸿蒙（OpenHarmony）原生实现：把图片/视频写入系统相册（MethodChannel('gal')）。"
+publish_to: 'none'
+version: 1.0.0
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+# 纯原生插件：没有 Dart 侧 API（gal 自带 MethodChannel('gal')），
+# 这里只提供 ohos 平台的通道实现，随引擎启动自动注册。
+flutter:
+  plugin:
+    platforms:
+      ohos:
+        pluginClass: GalOhosPlugin

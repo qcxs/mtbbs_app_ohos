@@ -43,7 +43,9 @@ app.*.map.json
 # 发布相关（scripts/version.ps1 生成的构建元数据）
 /mtbbs_release.json
 
-# 鸿蒙专属的依赖覆盖写在 pubspec.yaml 的 dependency_overrides 段（不再使用 pubspec_overrides.yaml）
+# 鸿蒙专属的依赖覆盖写在 pubspec.yaml 的 dependency_overrides 段；
+# pubspec_overrides.yaml 只用于**本机**把独立仓库指到本地工作副本（开发用），不入库。
+/pubspec_overrides.yaml
 
 # FVM Version Cache
 .fvm/
