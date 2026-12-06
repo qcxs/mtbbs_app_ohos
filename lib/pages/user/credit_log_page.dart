@@ -4,6 +4,7 @@ import 'package:mtbbs/api/forum/viewthread/viewpid/export.dart' as viewpid_api;
 import 'package:mtbbs/api/helpers.dart';
 import 'package:mtbbs/api/home/credit/export.dart' as credit_api;
 import 'package:mtbbs/core/app/site/site_store.dart';
+import 'package:mtbbs/core/utils/format/formatters.dart';
 import 'package:mtbbs/core/utils/logger.dart';
 import 'package:mtbbs/core/utils/url/url_router.dart';
 import 'package:mtbbs/services/api_service.dart';
@@ -76,13 +77,8 @@ class _CreditLogPageState extends State<CreditLogPage> {
     }
   }
 
-  String get _startStr => _start == null ? '' : _fmtDate(_start!);
-  String get _endStr => _end == null ? '' : _fmtDate(_end!);
-
-  static String _fmtDate(DateTime d) =>
-      '${d.year.toString().padLeft(4, '0')}-'
-      '${d.month.toString().padLeft(2, '0')}-'
-      '${d.day.toString().padLeft(2, '0')}';
+  String get _startStr => _start == null ? '' : formatYearMonthDay(_start!);
+  String get _endStr => _end == null ? '' : formatYearMonthDay(_end!);
 
   Future<void> _fetch() async {
     setState(() {
@@ -251,22 +247,17 @@ class _CreditLogPageState extends State<CreditLogPage> {
             onRefresh: _fetch,
             loading: _isLoading,
             copyLabel: '复制记录链接',
-            extraItems: [
-              readLaterMenuItem(
-                inReadLater: isPageInReadLater(context, routePath),
-              ),
-            ],
-            onExtraSelected: (action) async {
-              if (action != 'read_later') return;
-              await togglePageReadLater(
-                context,
+            actions: [
+              pageReadLaterAction(
                 routePath: routePath,
                 title: '积分记录',
                 url: url,
                 subtitle: '积分记录',
-              );
-              if (mounted) setState(() {});
-            },
+                onToggled: () {
+                  if (mounted) setState(() {});
+                },
+              ),
+            ],
           ),
         ],
       ),
@@ -357,7 +348,7 @@ class _CreditLogPageState extends State<CreditLogPage> {
   Widget _dateChip() {
     final hasRange = _start != null && _end != null;
     final label = hasRange
-        ? '${_shortDate(_start!)} ~ ${_shortDate(_end!)}'
+        ? '${formatMonthDay(_start!)} ~ ${formatMonthDay(_end!)}'
         : '全部时间';
     return InputChip(
       avatar: const Icon(Icons.date_range, size: 15),
@@ -370,9 +361,6 @@ class _CreditLogPageState extends State<CreditLogPage> {
       labelStyle: const TextStyle(fontSize: 12),
     );
   }
-
-  static String _shortDate(DateTime d) =>
-      '${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
   /// 「操作」筛选（由 URL/深链带入时显示，可移除）
   Widget _optypeChip() {

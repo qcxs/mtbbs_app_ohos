@@ -127,6 +127,8 @@ extension SettingsPersistence on SettingsProvider {
     _skippedUpdateVersion = a.advanced.skippedUpdateVersion;
     _lastUpdateCheckAt = a.advanced.lastUpdateCheckAt;
     _developerMode = a.advanced.developerMode;
+
+    _actionSlots = a.actions.slots;
   }
 
   AppSettings _buildAppSettings() => AppSettings(
@@ -204,6 +206,7 @@ extension SettingsPersistence on SettingsProvider {
       lastUpdateCheckAt: _lastUpdateCheckAt,
       developerMode: _developerMode,
     ),
+    actions: ActionSettings(slots: _actionSlots),
   );
 
   Future<void> _persistApp() => _settings.setApp(_buildAppSettings());
@@ -322,30 +325,35 @@ extension SettingsPersistence on SettingsProvider {
   Future<void> setStaggerInterval(int ms) async {
     _staggerInterval = ms.clamp(20, 300);
     await _persistApp();
+    applyRuntimeConfig();
     _notify();
   }
 
   Future<void> setAvatarCacheDays(int days) async {
     _avatarCacheDays = days.clamp(-1, 365);
     await _persistApp();
+    applyRuntimeConfig();
     _notify();
   }
 
   Future<void> setEmojiCacheDays(int days) async {
     _emojiCacheDays = days.clamp(-1, 365);
     await _persistApp();
+    applyRuntimeConfig();
     _notify();
   }
 
   Future<void> setImageCacheDays(int days) async {
     _imageCacheDays = days.clamp(-1, 365);
     await _persistApp();
+    applyRuntimeConfig();
     _notify();
   }
 
   Future<void> setMedalCacheDays(int days) async {
     _medalCacheDays = days.clamp(-1, 365);
     await _persistApp();
+    applyRuntimeConfig();
     _notify();
   }
 

@@ -14,6 +14,7 @@ import 'package:mtbbs/providers/settings_provider.dart';
 import 'package:mtbbs/widgets/common/user_avatar.dart';
 import 'package:mtbbs/pages/settings/site/user_management_dialog.dart';
 import 'package:mtbbs/pages/home/home_page.dart';
+import 'package:mtbbs/pages/editor/new_thread_entry.dart';
 import 'package:mtbbs/pages/guide/guide_page.dart';
 import 'package:mtbbs/pages/message/message_page.dart';
 import 'package:mtbbs/pages/user/my_profile_page.dart';
@@ -119,7 +120,7 @@ class _AppShellState extends State<AppShell> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // build 里 watch 了 AuthProvider → 切账号/站点会走到这里
+    // build 里 select 了 AuthProvider 的 uid/username → 切账号/站点会走到这里
     _checkIdentity();
     _syncIndex();
     _checkOnRouteChange();
@@ -227,7 +228,12 @@ class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) {
-    final auth = context.watch<AuthProvider>();
+    // 底栏只用头像需要的两项：AuthProvider 在 cookie 恢复、过期标记时都会
+    // notify，watch 全量会把所有 Tab 容器与底栏一起重建。
+    final identity =
+        context.select<AuthProvider, ({String uid, String username})>(
+          (a) => (uid: a.uid, username: a.username),
+        );
     // 分组徽标按"子类型求和"推导（数据驱动）→ 子类型计数变化也要重建底栏徽标
     context.watch<NoticeNavStore>();
     final item = navItems[_currentIndex];
@@ -236,13 +242,13 @@ class _AppShellState extends State<AppShell> {
     // 避免"竖屏平板底部导航 + 宽屏双栏内容"的矛盾组合
     final useBottomNav = MediaQuery.sizeOf(context).isPortrait;
     return useBottomNav
-        ? _buildBottomNav(context, auth, item)
-        : _buildSideRail(context, auth, item);
+        ? _buildBottomNav(context, identity, item)
+        : _buildSideRail(context, identity, item);
   }
 
   Widget _buildBottomNav(
     BuildContext context,
-    AuthProvider auth,
+    ({String uid, String username}) identity,
     NavItem item,
   ) {
     final cs = Theme.of(context).colorScheme;
@@ -260,48 +266,7 @@ class _AppShellState extends State<AppShell> {
               color: cs.onSurfaceVariant,
             ),
             tooltip: '发帖',
-            onPressed: () {
-              final forums = SiteStore.instance.forums;
-              if (forums.isEmpty) {
-                showToast('无可发帖的版块');
-                return;
-              }
-              if (forums.length == 1) {
-                context.push('/editor?type=post&fid=${forums.keys.first}');
-                return;
-              }
-              showDialog(
-                context: context,
-                builder: (ctx) => AlertDialog(
-                  title: const Text('选择版块'),
-                  content: SizedBox(
-                    width: double.maxFinite,
-                    child: ListView(
-                      shrinkWrap: true,
-                      children: SiteStore.instance.defaultForumOrder
-                          .where((fid) => forums.containsKey(fid))
-                          .map(
-                            (fid) => ListTile(
-                              leading: const Icon(Icons.forum),
-                              title: Text(forums[fid] ?? fid),
-                              onTap: () {
-                                Navigator.of(ctx).pop();
-                                context.push('/editor?type=post&fid=$fid');
-                              },
-                            ),
-                          )
-                          .toList(),
-                    ),
-                  ),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.of(ctx).pop(),
-                      child: const Text('取消'),
-                    ),
-                  ],
-                ),
-              );
-            },
+            onPressed: () => startNewThread(context),
           ),
           IconButton(
             icon: Icon(Icons.search, size: 22, color: cs.onSurfaceVariant),
@@ -311,8 +276,8 @@ class _AppShellState extends State<AppShell> {
           Padding(
             padding: const EdgeInsets.only(right: 8),
             child: UserAvatar(
-              uid: auth.uid,
-              nickname: auth.username,
+              uid: identity.uid,
+              nickname: identity.username,
               radius: 16,
               tapAction: AvatarTapAction.custom,
               onTap: () => showDialog(
@@ -354,7 +319,11 @@ class _AppShellState extends State<AppShell> {
     );
   }
 
-  Widget _buildSideRail(BuildContext context, AuthProvider auth, NavItem item) {
+  Widget _buildSideRail(
+    BuildContext context,
+    ({String uid, String username}) identity,
+    NavItem item,
+  ) {
     final cs = Theme.of(context).colorScheme;
     return Material(
       color: Theme.of(context).scaffoldBackgroundColor,
@@ -366,7 +335,7 @@ class _AppShellState extends State<AppShell> {
               child: Column(
                 children: [
                   // 顶部固定区域（头像/发帖/搜索）
-                  _buildSideRailLeading(context, auth),
+                  _buildSideRailLeading(context, identity),
                   const Divider(height: 1),
                   // 导航项（可滚动）
                   Expanded(
@@ -401,15 +370,18 @@ class _AppShellState extends State<AppShell> {
     );
   }
 
-  Widget _buildSideRailLeading(BuildContext context, AuthProvider auth) {
+  Widget _buildSideRailLeading(
+    BuildContext context,
+    ({String uid, String username}) identity,
+  ) {
     final cs = Theme.of(context).colorScheme;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         const SizedBox(height: 8),
         UserAvatar(
-          uid: auth.uid,
-          nickname: auth.username,
+          uid: identity.uid,
+          nickname: identity.username,
           radius: 18,
           tapAction: AvatarTapAction.custom,
           onTap: () => showDialog(
@@ -421,48 +393,7 @@ class _AppShellState extends State<AppShell> {
         IconButton(
           icon: Icon(Icons.edit_outlined, size: 20, color: cs.onSurfaceVariant),
           tooltip: '发帖',
-          onPressed: () {
-            final forums = SiteStore.instance.forums;
-            if (forums.isEmpty) {
-              showToast('无可发帖的版块');
-              return;
-            }
-            if (forums.length == 1) {
-              context.push('/editor?type=post&fid=${forums.keys.first}');
-              return;
-            }
-            showDialog(
-              context: context,
-              builder: (ctx) => AlertDialog(
-                title: const Text('选择版块'),
-                content: SizedBox(
-                  width: double.maxFinite,
-                  child: ListView(
-                    shrinkWrap: true,
-                    children: SiteStore.instance.defaultForumOrder
-                        .where((fid) => forums.containsKey(fid))
-                        .map(
-                          (fid) => ListTile(
-                            leading: const Icon(Icons.forum),
-                            title: Text(forums[fid] ?? fid),
-                            onTap: () {
-                              Navigator.of(ctx).pop();
-                              context.push('/editor?type=post&fid=$fid');
-                            },
-                          ),
-                        )
-                        .toList(),
-                  ),
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.of(ctx).pop(),
-                    child: const Text('取消'),
-                  ),
-                ],
-              ),
-            );
-          },
+          onPressed: () => startNewThread(context),
         ),
         IconButton(
           icon: Icon(Icons.search, color: cs.onSurfaceVariant),

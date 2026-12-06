@@ -10,6 +10,9 @@ Discuz（MT 论坛克米模板）的 Flutter 客户端。Discuz 无官方 API：
 
 ## 相关项目
 
+- **上游主线**：[qcxs/mtbbs_app](https://github.com/qcxs/mtbbs_app)（本仓库 `lib/`、`assets/`、`test/`、
+  `tool/`、`docs/` 取自它；本地工作区默认与本仓库同级：`..\mtbbs_app`，旧目录名 `..\mtbbs`）。
+  同步流程与"上游路径怎么找"见 `docs/ohos/03-同步上游.md` §0.1
 - **鸿蒙独立版**：[qcxs/mtbbs_app_ohos](https://github.com/qcxs/mtbbs_app_ohos)
   - 只面向 Flutter-OH；`lib/` 的上游文件与本仓库保持一致
   - 跨平台能力开关与降级见 `docs/23-可选能力与平台降级.md`
