@@ -187,12 +187,50 @@ jobs:
 
       - name: Flutter pub get
         run: |
+          # 本机开发用的覆盖文件不入库（.gitignore 已挡）；万一被带进来，CI 会解析到
+          # ../file_picker_harmonyos 这种不存在的 path 源，并顺手把整个依赖图重解析。
+          rm -f pubspec_overrides.yaml
+          # --enforce-lockfile：仓库里的 pubspec.lock 必须能直接解析，**不重新求解**依赖图。
+          # 这样上游发新版（实例：file_picker_platform_interface 4.5.0 给 saveFile 加了
+          # allowedExtensions，OH 实现还是旧签名）不会悄悄改变 CI 的构建结果。
           for i in 1 2 3; do
-            if flutter pub get; then exit 0; fi
+            if flutter pub get --enforce-lockfile; then exit 0; fi
             echo "pub get attempt $i failed"
             sleep 10
           done
           exit 1
+
+      - name: Verify pinned platform deps
+        run: |
+          # lock 干净时的兜底断言：解析结果与钉版不一致就立刻失败，
+          # 不要等到 hvigor 里 kernel_snapshot 编译 30 秒后才报一行 Dart 错误。
+          python3 - <<'PY'
+          import json
+          import sys
+
+          cfg = json.load(open('.dart_tool/package_config.json'))
+          pkgs = {p['name']: p.get('rootUri', '') for p in cfg['packages']}
+
+          want = {
+              'file_picker_platform_interface': '4.2.0',
+          }
+          bad = []
+          for name, ver in want.items():
+              uri = pkgs.get(name, '')
+              print(f'{name}: {uri or "<missing>"}')
+              if f'-{ver}' not in uri:
+                  bad.append(f'{name} 期望 {ver}，实际 {uri or "<缺失>"}')
+          print('file_picker_harmonyos:', pkgs.get('file_picker_harmonyos', '<missing>'))
+          if 'file_picker_harmonyos' not in pkgs:
+              bad.append('file_picker_harmonyos 缺失：OHOS 侧会退回 MethodChannelFilePicker 并抛 UnimplementedError')
+
+          if bad:
+              print('::error::依赖解析结果与钉版不一致（多半是上游发新版导致漂移）')
+              for item in bad:
+                  print('  ' + item)
+              print('处理：看 pubspec.yaml 的 dependency_overrides，必要时钉版并重建 pubspec.lock')
+              sys.exit(1)
+          PY
 
       - name: Verify OHOS plugins registered
         run: |

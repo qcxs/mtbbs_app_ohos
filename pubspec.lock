@@ -220,9 +220,11 @@ packages:
   file_picker_harmonyos:
     dependency: "direct main"
     description:
-      path: "../file_picker_harmonyos"
-      relative: true
-    source: path
+      path: "."
+      ref: "v1.0.1"
+      resolved-ref: ffc2dca2afbb6b2c06906c46b29f5a3bfcf91b10
+      url: "https://github.com/qcxs/file_picker_harmonyos.git"
+    source: git
     version: "1.0.1"
   file_picker_linux:
     dependency: transitive
@@ -233,7 +235,7 @@ packages:
     source: hosted
     version: "2.0.3"
   file_picker_platform_interface:
-    dependency: transitive
+    dependency: "direct overridden"
     description:
       name: file_picker_platform_interface
       sha256: "336e7168306834a2b68e6168ed768e00d3fabeac23154d5793e277ca9f97cf20"
@@ -391,9 +393,11 @@ packages:
   flutter_qjs_next:
     dependency: "direct main"
     description:
-      path: "../flutter_qjs_next_ohos"
-      relative: true
-    source: path
+      path: "."
+      ref: "v1.5.2-ohos.1"
+      resolved-ref: "2cc9dcf69309c6657eee6f9252b3bd132dcc088c"
+      url: "https://github.com/qcxs/flutter_qjs_next_ohos.git"
+    source: git
     version: "1.5.2+ohos.1"
   flutter_staggered_grid_view:
     dependency: "direct main"
