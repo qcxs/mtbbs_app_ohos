@@ -76,6 +76,9 @@ flutter test tool/api_probe_test.dart --dart-define=cmd=help
 & $flutter run -d <device-id>
 ```
 
+自动出包：push `v*` tag 或手动触发 `.github/workflows/build-hap.yml`，产物为未签名 HAP
+（详见 [docs/ohos/01-环境与构建.md](docs/ohos/01-环境与构建.md) §3.6）。
+
 ---
 
 ## Fork 与自建教程

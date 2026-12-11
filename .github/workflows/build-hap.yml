@@ -1,0 +1,267 @@
+# 鸿蒙 HAP 自动出包（无签名）
+#
+# 触发：
+#   - push tag `v*`        → release 变体，产物挂到同名 GitHub Release
+#   - workflow_dispatch    → 手动选择 release / beta
+#
+# 产物：build/ohos/hap/MTBBS_ohos_<版本>_arm64.hap（**未签名**）
+#   未签名 HAP 不能直接 hdc install，需使用者自行签名后侧载（见 docs/ohos/01 §3.5）。
+#
+# 工具链（与 docs/ohos/01 对齐，全部固定版本，避免上游漂移）：
+#   - HarmonyOS Command Line Tools 26.0.0.821（API 26，社区镜像 ErBWs/ohos-sdk）
+#   - Flutter-OH oh-3.44.9-dev（gitcode CPF-Flutter/flutter_flutter）
+#   - JDK 17
+name: Build HAP
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      flavor:
+        description: '构建变体'
+        type: choice
+        options:
+          - release
+          - beta
+        default: release
+      version:
+        description: '版本名（留空则读 pubspec.yaml；beta 忽略此项）'
+        type: string
+        required: false
+      refresh_flutter:
+        description: '强制重新克隆 Flutter-OH SDK'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hap-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # 引擎产物托管在华为云 OBS；不设会去 Google Storage 下载而失败
+  FLUTTER_OHOS_STORAGE_BASE_URL: https://flutter-ohos.obs.cn-south-1.myhuaweicloud.com
+  FLUTTER_GIT_URL: https://gitcode.com/CPF-Flutter/flutter_flutter.git
+  FLUTTER_OHOS_BRANCH: oh-3.44.9-dev
+  FLUTTER_DIR: ${{ github.workspace }}/flutter
+  OHOS_CLI_VERSION: 26.0.0.821
+  TARGET_PLATFORM: ohos-arm64
+
+jobs:
+  build:
+    name: Assemble unsigned HAP
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # version.ps1 的 build 号 = git 提交总数，浅克隆会让它恒为 1
+          fetch-depth: 0
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          df -h /
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Linux build deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1-mesa-dev
+
+      - name: Setup HarmonyOS CLI tools
+        id: ohos
+        # v1.1.0（Linux 专用分支）；固定 commit，避免第三方 action 漂移
+        uses: ErBWs/setup-ohos@5c8e74d05fc9888a387b6154ba06d0cd9ede3da1
+        with:
+          version: ${{ env.OHOS_CLI_VERSION }}
+          cache: true
+
+      - name: Point registries and SDK env
+        run: |
+          # hvigor 依赖 npmrc（缺它会报 The hvigor depends on the npmrc file）
+          npm config set registry https://repo.huaweicloud.com/repository/npm/
+          npm config set "@ohos:registry" https://repo.harmonyos.com/npm/
+          echo "DEVECO_SDK_HOME=${HOS_SDK_HOME}" >> "$GITHUB_ENV"
+          echo "HarmonyOS SDK: ${{ steps.ohos.outputs.sdk-version }} (API ${{ steps.ohos.outputs.api-version }})"
+
+      - name: Cache Flutter-OH SDK
+        id: cache-flutter
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.FLUTTER_DIR }}
+          key: flutter-ohos-${{ runner.os }}-${{ env.FLUTTER_OHOS_BRANCH }}-v1
+
+      - name: Clone Flutter-OH SDK
+        if: ${{ steps.cache-flutter.outputs.cache-hit != 'true' || inputs.refresh_flutter }}
+        run: |
+          for i in 1 2 3; do
+            rm -rf "$FLUTTER_DIR"
+            if git clone -b "$FLUTTER_OHOS_BRANCH" --single-branch \
+                https://gitcode.com/CPF-Flutter/flutter_flutter.git "$FLUTTER_DIR"; then
+              break
+            fi
+            echo "clone attempt $i failed"
+            sleep 10
+          done
+          test -x "$FLUTTER_DIR/bin/flutter"
+
+      - name: Add Flutter-OH to PATH
+        run: echo "$FLUTTER_DIR/bin" >> "$GITHUB_PATH"
+
+      - name: Precache Flutter-OH
+        run: |
+          flutter config --no-analytics >/dev/null 2>&1 || true
+          flutter --version
+          # 没有 Android/iOS 工程，doctor 的缺项不影响出包，仅打印诊断
+          flutter doctor -v || true
+
+      - name: Prepare OHOS project files
+        run: |
+          # build-profile.json5 含本机签名配置、不入库：CI 从模板生成
+          cp ohos/build-profile.example.json5 ohos/build-profile.json5
+          # 模板的 default product 引用了 signingConfig，CI 没有 signingConfigs，
+          # 去掉这一行（只出 release/beta 的未签名包）
+          grep -vE '^[[:space:]]*"signingConfig"[[:space:]]*:' ohos/build-profile.json5 > /tmp/build-profile.json5
+          mv /tmp/build-profile.json5 ohos/build-profile.json5
+          # local.properties 含绝对路径、不入库；flutter 工具也会按环境变量补写
+          {
+            echo "hwsdk.dir=${HOS_SDK_HOME}"
+            echo "ohos.sdk.dir=${HOS_SDK_HOME}"
+            echo "flutter.sdk=${FLUTTER_DIR}"
+          } > ohos/local.properties
+          grep -n "signingConfig" ohos/build-profile.json5 || true
+
+      - name: Resolve variant and version input
+        env:
+          INPUT_FLAVOR: ${{ inputs.flavor }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            flavor=release
+            version="${GITHUB_REF_NAME#v}"
+          else
+            flavor="${INPUT_FLAVOR:-release}"
+            version="${INPUT_VERSION}"
+          fi
+          echo "FLAVOR=$flavor" >> "$GITHUB_ENV"
+          echo "VERSION_INPUT=$version" >> "$GITHUB_ENV"
+          echo "variant: $flavor, version input: ${version:-<pubspec>}"
+
+      - name: Generate version and update source
+        shell: pwsh
+        run: |
+          $params = @('ohos', '-Repo', 'qcxs/mtbbs_app_ohos')
+          if ($env:FLAVOR -eq 'beta') {
+            $params += @('-Beta', '-Channel', 'beta')
+          }
+          else {
+            $params += @('-Channel', 'release')
+            if ($env:VERSION_INPUT) { $params += @('-VersionName', $env:VERSION_INPUT) }
+          }
+          & ./scripts/version.ps1 @params
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Cache pub
+        uses: actions/cache@v4
+        with:
+          path: ~/.pub-cache
+          key: pub-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}
+          restore-keys: pub-${{ runner.os }}-
+
+      - name: Flutter pub get
+        run: |
+          for i in 1 2 3; do
+            if flutter pub get; then exit 0; fi
+            echo "pub get attempt $i failed"
+            sleep 10
+          done
+          exit 1
+
+      - name: Verify OHOS plugins registered
+        run: |
+          python3 - <<'PY'
+          import json
+          d = json.load(open('.flutter-plugins-dependencies'))
+          names = [p.get('name') for p in (d.get('plugins') or {}).get('ohos', [])]
+          print('ohos plugins:', names)
+          expected = {
+              'file_picker_harmonyos', 'flutter_inappwebview_ohos', 'flutter_qjs_next',
+              'gal_ohos', 'mtbbs_ohos_bridge', 'path_provider_ohos', 'url_launcher_ohos',
+          }
+          missing = sorted(expected - set(names))
+          if missing:
+              print(f'::warning::缺少 OHOS 插件：{missing}（可能导致 hvigor 报 undefined (reading filter)）')
+          PY
+
+      - name: Build HAP (unsigned)
+        run: |
+          ok=0
+          for i in 1 2 3; do
+            echo "build attempt $i"
+            if flutter build hap \
+                --release \
+                --target-platform "$TARGET_PLATFORM" \
+                --no-codesign \
+                --flavor "$FLAVOR" \
+                --dart-define-from-file=mtbbs_release.json; then
+              ok=1
+              break
+            fi
+            echo "build attempt $i failed"
+            sleep 15
+          done
+          if [[ "$ok" != 1 ]]; then
+            echo "HAP build failed"
+            exit 1
+          fi
+
+      - name: Collect artifact
+        run: |
+          src="build/ohos/hap/entry-${FLAVOR}-unsigned.hap"
+          if [[ ! -f "$src" ]]; then
+            echo "未找到未签名 HAP：$src"
+            ls -la build/ohos/hap || true
+            exit 1
+          fi
+          ver="${MTBBS_VERSION_NAME:-dev}"
+          dest="build/ohos/hap/MTBBS_ohos_${ver}_arm64.hap"
+          cp "$src" "$dest"
+          echo "HAP_FILE=$dest" >> "$GITHUB_ENV"
+          ls -lh build/ohos/hap
+
+      - name: Artifact summary
+        shell: pwsh
+        run: |
+          & ./scripts/artifact_summary.ps1 -Title '鸿蒙 HAP（未签名）' -Patterns 'build/ohos/hap/MTBBS_ohos_*.hap'
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mtbbs-ohos-${{ github.run_number }}
+          path: build/ohos/hap/MTBBS_ohos_*.hap
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Attach HAP to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/') && inputs.flavor != 'beta'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "$HAP_FILE" --clobber
+          else
+            gh release create "$tag" "$HAP_FILE" --title "$tag" --generate-notes
+          fi
