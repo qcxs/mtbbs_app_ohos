@@ -42,6 +42,11 @@ concurrency:
 env:
   # 引擎产物托管在华为云 OBS；不设会去 Google Storage 下载而失败
   FLUTTER_OHOS_STORAGE_BASE_URL: https://flutter-ohos.obs.cn-south-1.myhuaweicloud.com
+  # dart pub 的源必须与 pubspec.lock 里记录的 hosted url **一致**：本仓库的 lock 由国内镜像
+  # 生成，每个 hosted 包都写着 https://pub.flutter-io.cn。不设这一行时 CI 默认用 pub.dev，
+  # `--enforce-lockfile` 会认为全部依赖都要换源（"Would change 118 dependencies"），
+  # 看起来像版本漂移，实际是源不一致。
+  PUB_HOSTED_URL: https://pub.flutter-io.cn
   FLUTTER_GIT_URL: https://gitcode.com/CPF-Flutter/flutter_flutter.git
   FLUTTER_OHOS_BRANCH: oh-3.44.9-dev
   FLUTTER_DIR: ${{ github.workspace }}/flutter
@@ -198,7 +203,7 @@ jobs:
             echo "pub get attempt $i failed"
             sleep 10
           done
-          echo "::error::pub get 失败。若报 'Unable to satisfy pubspec.yaml using pubspec.lock'，说明改过 pubspec/依赖 ref 却没重建 pubspec.lock（做法见 docs/ohos/01 §2「平台接口漂移与 lockfile」）"
+          echo "::error::pub get 失败。常见原因两条：① lock 与 pubspec 不一致（改了依赖/ref 没重建 pubspec.lock）；② 源不一致（PUB_HOSTED_URL 与 lock 里记录的 hosted url 不同）。做法见 docs/ohos/01 §2"
           exit 1
 
       - name: Verify pinned platform deps
