@@ -1,232 +1,174 @@
-# MT 论坛 — Flutter 客户端
+<p align="center">
+  <img src="assets/icon/app_icon.png" width="112" alt="MTBBS">
+</p>
 
-> **鸿蒙独立版**：本仓库基于 [qcxs/mtbbs_app](https://github.com/qcxs/mtbbs_app) 的 `lib/`，
-> 只面向 HarmonyOS（Flutter-OH）；仓库内不含 Android / Windows 等其它平台工程。
-> 鸿蒙专属的 Dart 逻辑写在 `lib/ohos/`（上游永不存在该目录，合并零冲突）。
-> 快速开始见 [docs/ohos/02-从零部署指南.md](docs/ohos/02-从零部署指南.md)；
-> 与上游同步见 [docs/ohos/03-同步上游.md](docs/ohos/03-同步上游.md)。
+<h1 align="center">MTBBS · 鸿蒙版</h1>
 
-[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
+<p align="center">
+  <b>MT 论坛（Discuz）客户端的 HarmonyOS 独立版</b><br>
+  只面向 Flutter-OH 构建（官方 Flutter 编不过本仓库）<br>
+  论坛没有开放接口，所以它先把网页完整还原成结构化数据，再用原生界面读给你
+</p>
 
-基于 Flutter 的 Discuz 论坛客户端，适配 **MT 论坛**（[bbs.binmt.cc](https://bbs.binmt.cc)）克米模板。
+<p align="center">
+  <a href="https://github.com/qcxs/mtbbs_app_ohos/releases"><img src="https://img.shields.io/github/v/release/qcxs/mtbbs_app_ohos?label=release&color=3f7d5b" alt="release"></a>
+  <a href="https://github.com/qcxs/mtbbs_app_ohos/releases"><img src="https://img.shields.io/github/downloads/qcxs/mtbbs_app_ohos/total?label=downloads&color=3f7d5b" alt="downloads"></a>
+  <a href="https://github.com/qcxs/mtbbs_app_ohos/stargazers"><img src="https://img.shields.io/github/stars/qcxs/mtbbs_app_ohos?label=stars&color=3f7d5b" alt="stars"></a>
+  <img src="https://img.shields.io/badge/platform-HarmonyOS%20%7C%20Flutter--OH-informational" alt="platform">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPLv3-blue" alt="license"></a>
+</p>
 
-> 本项目使用 **GNU General Public License v3.0** 开源。  
-> 允许自由使用、修改和分发，但**必须**：
-> - 注明原作者及原始仓库
-> - 修改后的版本也必须以 GPLv3 发布
-> - 提供源代码
+<p align="center">
+  <a href="https://qcxs.github.io/mtbbs_app_docs/"><b>用户手册</b></a> ·
+  <a href="docs/ohos/02-从零部署指南.md">从零搭环境</a> ·
+  <a href="docs/ohos/03-同步上游.md">同步上游</a> ·
+  <a href="https://github.com/qcxs/mtbbs_app">上游主线（Android · Windows）</a> ·
+  <a href="docs/01-概述与架构.md">架构文档</a>
+</p>
 
----
 
-## 已实现功能
+## 这是什么
 
-| 功能 | 说明 |
-|------|------|
-| **导读** | 最新/热门/精华/新帖列表 |
-| **版块** | 版块分类浏览 + 帖子列表 |
-| **帖子详情** | BBCode 渲染、评论、点赞、收藏、评分 |
-| **稍后再看** | 本地书签（帖子/空间/版块/圈子），无自动淘汰，记录帖子阅读页码；作为浏览记录页的 Tab，点击先看信息再决定查看/删除，入口在详情页菜单 |
-| **帖子缓存** | 自动缓存新帖（只存已加载评论页，默认保留最近 3 个正文版本、单帖 128 KB，均可在管理页调整；默认 1 天过期）；离线副本永不过期；独立管理页支持按帖删除、导入/导出明文 JSON；损坏时禁用并引导备份/重建 |
-| **生成图片** | 一键生成分享图：楼层/评论 = 可选评分/截断/二维码的浅色卡片；个人主页 = **整页内容原样** + 站点/用户/二维码水印（存相册，不可用时回退另存为） |
-| **编辑器** | 发帖/评论/回复/编辑，BBCode 工具栏，图片管理，MT 图床，粘贴图片上传，快照自动保存 |
-| **社区** | 版块帖子列表（路由 `/forum`，带 fid 时显示对应版块帖子） |
-| **圈子** | Discuz 群组只读浏览（列表/分类/内容讨论区，入口在「我的」页） |
-| **用户空间** | 个人资料、签名 |
-| **多站点** | 多站点多账号切换 |
-| **设置** | 自定义工具栏、快捷键、颜色主题、BBCode 渲染等 |
-| **编解码工具** | Base64 / URL / 十六进制 / MD5 / SHA 系列，帖子页菜单与设置页入口，解码出的链接可直接在 App 打开 |
-| **内置浏览器** | WebView 浏览 |
-| **站内搜索** | 原生结果页（`search.php`，随浏览模式适配克米/标准模板） |
-| **RSS** | 帖子列表 RSS |
-| **排行榜** | 用户排行（美女/帅哥/积分/好友数/邀请/发帖数/在线时间，路由 `/ranklist`） |
+Discuz 论坛（主要是 **MT 论坛** `bbs.binmt.cc`，克米模板）的客户端。Discuz 没有开放 API，所以 `lib/api/` 干的是另一件事：**抓页面 → 解析成结构化数据 → 原生界面渲染**。
+
+帖子正文走 `BBCode → BBCode2Html → flutter_widget_from_html`：一次转换生成 HTML，代码块 / 图片 / 公式 / 附件用**占位元素**交回 App 自己画。离线、重排版、编辑器实时预览都建立在"语义能双向还原"之上。
+
+另外适配 **52 破解**（`www.52pojie.cn`）：能读、能评论、能发帖，但**不保证完全兼容**（GBK、模板与插件都不同）。
+
+## 和上游的关系
+
+本仓库是 [qcxs/mtbbs_app](https://github.com/qcxs/mtbbs_app) 的鸿蒙独立版：`lib/`、`assets/`、`test/`、`tool/`、`docs/` 取自上游并保持同步，平台差异只在下面这几处。
+
+| | 上游 [mtbbs_app](https://github.com/qcxs/mtbbs_app) | 本仓库 |
+|---|---|---|
+| 平台 | Android + Windows（Linux 理论支持） | 仅 HarmonyOS（Flutter-OH） |
+| `lib/` | 主线 | 上游文件**逐字一致**；鸿蒙 Dart 只写 `lib/ohos/` |
+| 依赖 | 上游版本 | `pubspec.yaml` 末尾的 `dependency_overrides` 换成 OH fork，见 [docs/ohos/01](docs/ohos/01-环境与构建.md) §2 |
+| 独有目录 | — | `ohos/`（原生工程）、`lib/ohos/`（鸿蒙 Dart）、`packages/`（Dart 插件）、`docs/ohos/` |
+| 产物 | `.apk` / `.exe` | `.hap`（未签名包需自行签名后侧载） |
+
+同步用**文件级镜像**（`robocopy /MIR` + 排除清单），不用 `git merge`；规则与停止条件见 [docs/ohos/03-同步上游.md](docs/ohos/03-同步上游.md)。
+
+## 功能
+
+**读**：导读（最新/热门/精华/抢沙发）、版块、帖子详情（代码块高亮与行号、表格自适应、图片画廊、公式）、评论/点评/评分、个人空间、圈子、排行榜、在线用户、小黑屋、RSS、站内搜索。
+
+**写**：发帖、评论、回复、编辑（四种写操作共用一套编辑器）、评分、收藏、留言板、私信；工具栏可自定义，图片可粘贴上传，支持 Markdown → BBCode，草稿自动快照并支持多实例最小化。
+
+**离线**：帖子自动缓存（默认 1 天）、离线副本永不过期、导出明文 JSON（格式冻结，可自己解析）。
+
+**深度适配**：我的帖子 / 最近回复（可看**某个用户**的回复）、积分记录与积分分析、关注/粉丝、好友、收藏、浏览历史与稍后再看。
+
+**消息**：私信气泡会话（乐观发送、失败重发）、全部提醒子类型、只读 header 的未读探测（不误置已读）。
+
+**给 AI**：内置只读 MCP 服务，本机 AI 客户端可读版块/帖子/用户/草稿；解析实验室可让 AI 抓页试规则，但规则必须你在 App 里点「应用」才生效。
+
+**兜底**：16 个页面可逐页回退内置浏览器；站点整体不对劲可一键全站降级，设置永远进得去。
+
+**鸿蒙差异**：分享图走「另存为」（写相册的 `gal_ohos` 暂未启用，见 [docs/ohos/01](docs/ohos/01-环境与构建.md) §2）；应用流转（应用接续）由 Dart 插件 `packages/mtbbs_ohos_bridge` 自动注册，构建不需要 `--target`。
 
 ## 运行环境
 
-| 工具 | 版本 |
-|------|------|
-| Flutter-OH SDK | `oh-3.44.9-dev`（Dart 3.12.2，见 `docs/ohos/01-环境与构建.md`） |
-| DevEco Studio | 26.0 + HarmonyOS SDK API 26 |
-| 产物 | `build/ohos/hap/entry-default-{signed,unsigned}.hap` |
+| 组件 | 版本 |
+|---|---|
+| Flutter-OH SDK | `oh-3.44.9-dev`（Dart 3.12.2，fvm 管理，`.fvmrc` 已指定） |
+| DevEco Studio / HarmonyOS SDK | DevEco 26.0 + API 26（`platformVersion 26.0.0`） |
+| ohpm / hvigor / node | 26.0.0.630 / 6.26.4 / v24.14.1（用 DevEco 内置的，不要用系统 node） |
+| hdc / JDK | 3.2.0f / 17 |
+
+从零安装（环境变量、签名、首次出包）见 [docs/ohos/02-从零部署指南.md](docs/ohos/02-从零部署指南.md)。
+
+## 从源码运行
 
 ```bash
-# 检查代码
-flutter analyze lib/
+fvm flutter pub get            # dependency_overrides 常驻生效，直接解析
 
-# 测试 API（真实请求探针，docs/10-API探针使用规范.md）
-flutter test tool/api_probe_test.dart --dart-define=cmd=help
+fvm flutter analyze lib        # 静态检查
+fvm flutter test               # 单测（test/ 按 lib/ 分域镜像）
+fvm flutter test tool/api_probe_test.dart --dart-define=cmd=help   # 真实请求探针
+
+fvm flutter devices
+fvm flutter run -d <device-id>
 ```
 
-## 本地打包（HAP）
+## 打包与发布
 
-环境搭建、依赖适配、签名与已知坑见 [docs/ohos/01-环境与构建.md](docs/ohos/01-环境与构建.md)。
+包名变体（避免与卓易通里的上游 APK 冲突，三者可同机共存）：
+
+| 变体 | 包名 | 构建方式 | 产物 |
+|---|---|---|---|
+| debug（默认） | `com.github.qcxs.mtbbs.ohos.debug` | 不传 `--flavor`（product `default`） | `entry-default-unsigned.hap` ~176 MB |
+| 正式 | `com.github.qcxs.mtbbs.ohos` | `--flavor release` | `entry-release-unsigned.hap` ~39 MB |
+| beta | `com.github.qcxs.mtbbs.ohos.beta` | `--flavor beta` | `entry-beta-unsigned.hap` ~42 MB |
 
 ```powershell
-# 依赖解析（pubspec.yaml 的 dependency_overrides 段常驻生效）
-& $flutter pub get
+# 版本号 + 应用内更新源（发布包必做；不传 -Repo 的包不检查更新）
+& .\scripts\version.ps1 ohos -Repo qcxs/mtbbs_app_ohos -Channel release
 
-# 出包：模拟器用 x64，真机用 arm64；侧载分发加 --no-codesign
-# 接续（应用流转）由 Dart 插件 packages/mtbbs_ohos_bridge 自动注册，不需要 --target
-# 包名变体：debug …mtbbs.ohos.debug（默认 product，DevEco 直接 Run 也是它）
-#           正式 …mtbbs.ohos（--flavor release）/ beta …mtbbs.ohos.beta（--flavor beta）
-& $flutter build hap --debug   --target-platform ohos-x64 --no-codesign
-& $flutter build hap --release --target-platform ohos-arm64 --no-codesign --flavor release
+# 出包：模拟器 x64 / 真机 arm64；侧载分发加 --no-codesign
+fvm flutter build hap --debug   --target-platform ohos-x64 --no-codesign
+fvm flutter build hap --release --target-platform ohos-arm64 --no-codesign --flavor release `
+  --dart-define-from-file=mtbbs_release.json
 
-# 调试运行（可选）
-& $flutter devices
-& $flutter run -d <device-id>
+# 安装：未签名的包必须先在 DevEco 里签好
+hdc install -r build\ohos\hap\entry-release-signed.hap
 ```
 
-自动出包：手动触发 `.github/workflows/build-hap.yml`；填 `tag`（如 `v1.0.0`）发布 Release，
-留空则出 beta 测试包（不发布）。产物为未签名 HAP，详见
-[docs/ohos/01-环境与构建.md](docs/ohos/01-环境与构建.md) §3.6。
-
----
-
-## Fork 与自建教程
-
-如果你想基于此项目适配**你自己的 Discuz 论坛**，Fork 后按以下注意事项配置。
-
-### 1. Fork 仓库
-
-在 GitHub 上点击右上角 **Fork**，将仓库克隆到你的账号下。
-
-```bash
-git clone https://github.com/你的用户名/mtbbs_app.git
-cd mtbbs_app
-```
-
-### 2. 遵守许可证（必须）
-
-本项目为 **GPLv3**，Fork/修改/分发必须：
-
-- 保留代码顶部版权声明与 `LICENSE` 文件（GPLv3 全文）
-- 修改后的版本同样以 GPLv3 发布，并提供源代码
-- 在 README 或 About 中注明原作者及原始仓库
-
-建议在 README 中添加：
-
-```markdown
-> 本分支源自 [qcxs/mtbbs_app](https://github.com/qcxs/mtbbs_app)，基于 GPLv3 许可。
-```
-
-### 3. 配置站点信息
-
-修改 `lib/config/site_config.dart`，将预置站点替换为你的论坛地址：
-
-```dart
-// 将默认站点改为你的论坛
-SiteConfig.sites[0] = SiteInfo(
-  name: '我的论坛',
-  host: 'your-forum.com',
-  ...
-);
-```
-
-> 本项目针对 MT 论坛的克米模板适配。不同 Discuz 模板/版本的页面结构可能有差异，若解析异常，参考 `docs/03-UA与解析策略.md` 调整。
-
-### 4. 修改鸿蒙应用标识（推荐）
-
-`ohos/AppScope/app.json5` 中的 `bundleName` 是原作者的包名——**Fork 后务必改成你自己的**（如 `com.yourname.discuz`），否则与原版应用冲突：同一设备无法同时安装，也无法覆盖升级。
+也可以在 Actions 里手动触发 **Build HAP**（`.github/workflows/build-hap.yml`）：`tag` 留空 = 只出 beta 测试包，填 `v1.0.0` = 构建并发布 Release。CI 只出**未签名** HAP（`MTBBS_ohos_<版本>_arm64.hap`），不接触华为账号与证书。完整流程与已知坑见 [docs/ohos/01-环境与构建.md](docs/ohos/01-环境与构建.md) §3。
 
 ## 文档
 
-> AI 改代码前必读：见仓库根目录 [AGENTS.md](AGENTS.md)（铁律 + 任务→文档路由表）。
-> 只想"了解项目"：按 AGENTS.md 的「了解项目」三步读 `01 + 02 + 07`。
+**面向用户**：[用户手册](https://qcxs.github.io/mtbbs_app_docs/)（VitePress 站点，含截图、设置地图、网页支持情况与设计理念；与上游共用）。
 
-```
-docs/
-├── 00-文档编写规范.md      文档怎么写：结构 / 写法 / 篇幅 / 索引
-├── 01-概述与架构.md        项目架构与分层设计
-├── 02-开发规范.md          API 流程、文件规范、UI 约束
-├── 03-UA与解析策略.md      UA 与 Discuz 解析策略
-├── 04-状态管理.md          状态管理、站点切换、持久化策略
-├── 05-快捷键与撤销.md      快捷键系统与编辑器撤销机制
-├── 06-编辑器.md            编辑器模式、快照、图床、粘贴
-├── 07-经验教训.md          踩坑记录与最佳实践（必读）
-├── 08-主题与夜间模式.md    颜色规范与深色主题适配指南
-├── 09-依赖清单.md          依赖速查、行为关键点与大忌
-├── 10-API探针使用规范.md   探针命令/参数/踩坑
-├── 11-新增功能开发流程.md  AI 冷启动手册（新增列表/详情类功能）
-├── 12-写操作API文档.md     发帖/评论/回复/修改
-├── 13-修改API文档.md       帖子/评论修改
-├── 14-新增删除收藏功能文档.md  写功能实战参考
-├── 16-应用图标.md          图标设计规范与各尺寸重出流程
-├── 17-MCP服务端.md         MCP 服务端（论坛数据只读 + 解析实验室）：分层、安全模型、能力清单
-├── 18-站内搜索.md           search.php 原生搜索：请求流程、两套模板解析、翻页、探针
-├── 19-圈子.md               圈子（Discuz 群组）只读：UA 决策、三层复用、路由映射
-├── 20-人机验证与站点防护.md 阿里云 ESA 挑战：机制、两级恢复、自解约束、交互式预案
-├── 21-留言板.md             用户留言板（do=wall）：写操作协议、受限渲染、权限、页面
-├── 22-生成图片.md           分享图：两条实现路子、复用的公共件、接入步骤、坑索引
-├── 23-可选能力与平台降级.md 可选插件/能力注册表、适配器边界、ACW 双路径、鸿蒙仓库边界
-├── 24-帖子缓存与离线帖子.md 帖子缓存：独立 threads.sembast、快照 v1 冻结、自动/离线、损坏恢复
-├── 25-帖子缓存导出格式与自解析指南.md  导出 JSON 字段、版本/哈希算法、网页与脚本解析示例
-├── 26-通用组件与复用清单.md 弹层/列表/状态/页面块/解析样板：先查再写，避免重复实现
-├── 27-跨站点会话与多用户.md 身份作用域（SiteSession/SiteScope）、site 参数、默认用户、跨站只读
-├── 28-稍后再看.md           本地第三条记录线：数据模型、无淘汰约定、入口与跨站打开
-├── 29-解析规则与热替换.md   _health 诊断、声明式/脚本规则、AI 解析实验室
-├── ohos/                   鸿蒙构建与同步上游
-│   ├── 01-环境与构建.md       工具链 / 依赖适配 / 包名变体 / CI / 已知坑
-│   ├── 02-从零部署指南.md     从零搭建鸿蒙构建环境
-│   ├── 03-同步上游.md         与主线 mtbbs 合并更新
-│   ├── 04-AI同步提示词.md     AI 执行同步的提示词
-│   └── 05-应用流转可行性调研.md 应用接续（Continuity）可行性、代码落点
-├── lessons/                经验教训正文（按主题分册；docs/07 是编号索引）
-│   ├── 解析与渲染.md          解析与渲染（含三层测试诊断法）
-│   ├── 编辑器.md              编辑器
-│   ├── 状态与UI架构.md        状态与 UI 架构（设置页/首页信息架构）
-│   ├── 图片与网络.md          图片与网络
-│   ├── 写操作-搜索-消息.md    写操作 / 搜索 / 消息
-│   └── 通用.md                通用（插件/窗口/链接/Cookie/弹层约定）
-└── notes/                  临时笔记（不进正式索引）
-    ├── 精华与帖子标记.md
-    └── 设置分层重构报告.md
-```
+**面向开发 / AI**：入口是 [AGENTS.md](AGENTS.md) 的任务路由表。先读这三篇：
 
-文档聚焦"为什么这样做"，代码细节让 AI 读源码（写作约定见 `docs/00-文档编写规范.md`）。
+| 文档 | 内容 |
+|---|---|
+| [01-概述与架构](docs/01-概述与架构.md) | 分层、请求链路、渲染管线、图片缓存与 Referer |
+| [02-开发规范](docs/02-开发规范.md) | API 三文件、命名、UI 约定、数据↔渲染边界 |
+| [07-经验教训](docs/07-经验教训.md) | 编号索引 → `docs/lessons/*`，全部踩坑与诊断法 |
+
+鸿蒙相关的五篇在这里：
+
+| 文档 | 内容 |
+|---|---|
+| [ohos/01-环境与构建](docs/ohos/01-环境与构建.md) | 工具链、依赖 fork、包名变体、CI、已知坑 |
+| [ohos/02-从零部署指南](docs/ohos/02-从零部署指南.md) | 从零搭鸿蒙构建环境 |
+| [ohos/03-同步上游](docs/ohos/03-同步上游.md) | 上游合并手册（AI 照此执行） |
+| [ohos/04-AI同步提示词](docs/ohos/04-AI同步提示词.md) | 交给 AI 的同步提示词 |
+| [ohos/05-应用流转可行性调研](docs/ohos/05-应用流转可行性调研.md) | 应用接续的方案与落点 |
 
 ## 技术栈
 
-| 工具 | 用途 |
-|------|------|
-| Flutter + Dart | 跨平台 UI |
-| Dio | HTTP 客户端 + Cookie 持久化 |
-| Provider | 状态管理 |
-| GoRouter | 路由 |
-| cached_network_image | 图片缓存 |
-| photo_view | 图片查看器 |
-| flutter_inappwebview | WebView（登录 + 内置浏览器） |
-| url_launcher | 外部浏览器打开链接 |
-| html | HTML/XML DOM 解析 |
+Flutter + Dart · Dio + cookie_jar · GoRouter · Provider · sembast · cached_network_image · flutter_inappwebview · flutter_widget_from_html · highlight / re_highlight · markdown · flutter_math_fork · mcp_dart。完整依赖与"升级前必读的行为"见 `docs/09-依赖清单.md`；鸿蒙侧的覆盖清单（路径/版本/回退原因）见 [docs/ohos/01](docs/ohos/01-环境与构建.md) §2。
 
-## 核心目录
+## 相关项目
 
-```
-lib/
-├── api/            Discuz HTML/XML → JSON 适配器
-├── auth/           登录认证与多账号管理
-├── config/         站点/导航/工具栏配置
-├── controllers/    控制器（如线程列表 controller）
-├── core/           解析/工具/应用基础设施（parser、utils、app 各自按职责分子目录）
-├── mcp/            只读 MCP 服务端（本机 Streamable HTTP，AI 客户端直连）
-├── models/         纯数据模型
-├── pages/          页面组件
-│   ├── browser/    内置浏览器
-│   ├── community/  社区（版块帖子列表）
-│   ├── editor/     编辑器（发帖/评论/回复）
-│   ├── group/      圈子（Discuz 群组，只读）
-│   ├── guide/      导读
-│   ├── home/       首页
-│   ├── settings/   设置页及子页面
-│   ├── thread/     帖子详情
-│   ├── user/       用户主页
-│   └── …           其余功能页（消息/搜索/排行/分享/收藏/关注/在线/小黑屋等）
-├── providers/      全局状态
-├── services/       Dio、MT 图床、剪贴板粘贴等服务
-└── widgets/        通用组件
-```
+- [qcxs/mtbbs_app](https://github.com/qcxs/mtbbs_app)：上游主线（Android + Windows），本仓库的 `lib/`、`assets/`、`test/`、`tool/`、`docs/` 来自它；去掉鸿蒙专属内容即可直接对照。
+- [qcxs/mtbbs](https://github.com/qcxs/mtbbs)：MT 论坛移动端的油猴脚本与工具集合（[在线文档](https://qcxs.github.io/mtbbs/)、[MT Convert 互转工具](https://qcxs.github.io/mtbbs/mt-convert/)）。App 的 BBCode ⇄ HTML 方案就是从这里的 `require/Html2BBCode.js`、`require/BBCode2Html.js` 长出来的。
+- `file_picker_harmonyos`、`flutter_qjs_next_ohos`：为鸿蒙补的独立插件仓库，由 `pubspec.yaml` 的 git 源接入。
+
+## Fork 与自建
+
+Fork 后按顺序改四处（细节见 `docs/03-UA与解析策略.md`、[docs/ohos/01](docs/ohos/01-环境与构建.md)）：
+
+1. `lib/config/site_config.dart` 与 `assets/config/sites.json`：换成你的论坛；
+2. `ohos/AppScope/app.json5` 的 `bundleName`：**必须改**，否则与原版应用冲突（同机装不上、也覆盖升级不了）；
+3. 打包时 `-Repo <你的 owner/repo>`：让更新检查指向你自己的 Release；不发 Release 就别传（不会检查更新）；
+4. 站点之间不通用：克米模板与标准 Discuz 的解析器不同，新站点可能需要补解析器（见 `docs/29`）。
+
+> 通用功能请先提给[上游](https://github.com/qcxs/mtbbs_app)：本仓库只做鸿蒙适配，不新增特性——否则每次同步都要手工分辨哪些是"自己的改动"。
 
 ## 致谢
 
-- [**PiliPlus**](https://github.com/bggRGjQaUbCoE/PiliPlus)：开源的 B 站客户端标杆，本项目的版本管理与打包流程参考了其成熟实践
-- **DeepSeek API**：量大管饱的推理能力，支撑了本项目大量的开发、调试与文档工作
-- **Trae**：可视化编辑器，降低了 Flutter 开发的上手门槛，适合小白快速构建应用
+- **[flutter_widget_from_html](https://github.com/daohoangson/flutter_widget_from_html)**：正文渲染的地基。初版自编渲染树在嵌套上反复出错，现在是"它排版 + 我们画特殊件"。
+- **[PiliPlus](https://github.com/bggRGjQaUbCoE/PiliPlus)**：版本号规则、GitHub Actions 发布与打包流程参考了它的实践。
+- **HarmonyOS 社区**：[openharmony-tpc / openharmony-sig](https://gitcode.com/openharmony-tpc) 的插件分支与 [CPF-Flutter](https://gitcode.com/CPF-Flutter) 的 Flutter-OH SDK，是本仓库能跑起来的前提。
+- **MT 论坛的几位朋友**：笑（[BBCode 语法总汇](https://bbs.binmt.cc/thread-161119-1-1.html)）、小白·马（[UBB 代码分享](https://bbs.binmt.cc/thread-79809-1-1.html)）、JiGuro（[超长嵌套大帖](https://bbs.binmt.cc/thread-167438-1-1.html)）——真实样本比自造用例管用。完整名单见 App「关于 → 特别感谢」，与 [用户手册·鸣谢](https://qcxs.github.io/mtbbs_app_docs/design/credits)。
+- **DeepSeek API** 与 **Trae**：本项目大量开发、调试与文档工作的工具链。
+
+## 许可
+
+[GPLv3](LICENSE)。允许自由使用、修改与分发，但必须保留版权声明与仓库地址、以同等许可发布修改版并提供源代码。
+
+本仓库是 [qcxs/mtbbs_app](https://github.com/qcxs/mtbbs_app) 的鸿蒙适配分支，版权与许可同样归属原作者；本项目是非官方客户端，与 Discuz 官方及 MT 论坛运营方无隶属关系；所有内容与账号归站点所有，App 只是阅读与提交的工具。
