@@ -225,16 +225,11 @@ dependency_overrides:
   go_router: 14.8.1
   cached_network_image: 3.4.1
 
-  # file_picker 的平台接口会「无脑取最新」，而 OH 实现是按旧接口写的：
-  #   4.5.0（2026-12-08 发布）给 saveFile() 加了 allowedExtensions / darwinOptions，
-  #   而 file_picker_harmonyos v1.0.1 还是旧签名 → CI（没有本机的
-  #   pubspec_overrides.yaml，pub 会把 ^4.2.0 解析到最新的 4.5.0）kernel 编译直接失败：
-  #     The method 'FilePickerOhos.saveFile' doesn't have the named parameter
-  #     'allowedExtensions' of overridden method 'FilePickerPlatform.saveFile'
-  # 钉回 4.2.0（file_picker 13.3.2 声明的下限，也是本机长期编译验证的版本），
-  # 这样 CI 与本机解析结果一致、不受上游发新版影响。
-  # 解除条件：file_picker_harmonyos 已发布兼容 4.5.0 的 v1.0.2（fork 里补了这两个
-  # 参数），把 dependencies 的 ref 换成 v1.0.2 后，这里可改成 4.5.0 或整条删除。
+  # file_picker 的平台接口包约束是宽松的（^4.2.0），上游给方法加参数就会让 OH 实现
+  # （file_picker_harmonyos）因「少参数」而 kernel 编译失败。这里钉住跟 file_picker
+  # 13.3.2 配套的 4.2.0；OH 实现的 saveFile 已兼容到 4.5.0，需要时再放开。
+  # 改这里或 dependencies 里的 git ref，都要重建 pubspec.lock（CI 用
+  # --enforce-lockfile，不一致直接失败；做法见 docs/ohos/01 §2）。
   file_picker_platform_interface: 4.2.0
 
 # For information on the generic Dart part of this file, see the

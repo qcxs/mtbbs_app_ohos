@@ -198,6 +198,7 @@ jobs:
             echo "pub get attempt $i failed"
             sleep 10
           done
+          echo "::error::pub get 失败。若报 'Unable to satisfy pubspec.yaml using pubspec.lock'，说明改过 pubspec/依赖 ref 却没重建 pubspec.lock（做法见 docs/ohos/01 §2「平台接口漂移与 lockfile」）"
           exit 1
 
       - name: Verify pinned platform deps

@@ -221,8 +221,8 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: "v1.0.1"
-      resolved-ref: ffc2dca2afbb6b2c06906c46b29f5a3bfcf91b10
+      ref: "v1.0.2"
+      resolved-ref: "0811b64fb1456dff4e9efc33d2922f834b80bfbc"
       url: "https://github.com/qcxs/file_picker_harmonyos.git"
     source: git
     version: "1.0.1"
