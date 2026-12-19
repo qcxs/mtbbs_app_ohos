@@ -68,7 +68,7 @@ class SettingsProvider extends ChangeNotifier {
   /// 消息未读标记样式（隐藏 / 红点 / 数字）
   NoticeBadgeMode _noticeBadgeMode = NoticeBadgeMode.number;
 
-  /// 是否检查新提醒（关掉后完全不请求，见 NoticeBadgeController）
+  /// 是否检查新提醒（关掉后完全不请求，见 UnreadCenter）
   bool _noticeCheckEnabled = true;
 
   /// 计入底栏未读的分组 id（默认全部，见 notice_config 的 noticeGroups）
@@ -114,6 +114,12 @@ class SettingsProvider extends ChangeNotifier {
   /// 单帖最大缓存大小（KB，默认取自 cache.json，当前 128 KB）
   int _threadCacheMaxKB =
       DefaultConfig.instance.threadCacheConfig.maxBytesPerThread ~/ 1024;
+
+  /// 本地资料库后台补全开关（默认关闭：开启后才逐页抓取）
+  bool _socialSyncEnabled = false;
+
+  /// 搜索页是否顺带搜本地资料库（默认开启：只读本地库，不发请求）
+  bool _socialSearchInSearchPage = true;
 
   /// 用户自定义站点列表（持久化）
   List<Site> _sites = [];

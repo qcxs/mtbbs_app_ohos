@@ -138,6 +138,8 @@ hdc install -r build\ohos\hap\entry-release-signed.hap
 | [ohos/04-AI同步提示词](docs/ohos/04-AI同步提示词.md) | 交给 AI 的同步提示词 |
 | [ohos/05-应用流转可行性调研](docs/ohos/05-应用流转可行性调研.md) | 应用接续的方案与落点 |
 
+其余按需：03 UA 与解析 · 04 状态管理 · 06 编辑器 · 10 API 探针 · 12 写操作 · 17 MCP 服务端 · 20 人机验证 · 24 帖子缓存 · 27 跨站点会话 · 29 解析热替换 · 30 本地资料库与后台同步。
+
 ## 技术栈
 
 Flutter + Dart · Dio + cookie_jar · GoRouter · Provider · sembast · cached_network_image · flutter_inappwebview · flutter_widget_from_html · highlight / re_highlight · markdown · flutter_math_fork · mcp_dart。完整依赖与"升级前必读的行为"见 `docs/09-依赖清单.md`；鸿蒙侧的覆盖清单（路径/版本/回退原因）见 [docs/ohos/01](docs/ohos/01-环境与构建.md) §2。
